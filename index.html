@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sand Wind ASCII Portrait</title>
+    <title>Sand Wind ASCII Portrait + Retro CD & Lyrics</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -11,7 +11,8 @@
             width: 100vw;
             height: 100vh;
             overflow: hidden;
-            font-family: 'Courier New', monospace;
+            font-family: 'Noto Sans Bengali', 'Courier New', monospace;
+            color: #ffffff;
         }
         canvas {
             display: block;
@@ -25,8 +26,222 @@
             transform: translate(-50%, -50%);
             color: #ffffff;
             font-size: 14px;
-            opacity: 0.7;
+            opacity: 0.75;
             text-align: center;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        /* শুরুতে মিউজিক ও অ্যানিমেশন সিঙ্ক করার ওভারলে */
+        #start-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            z-index: 30;
+            transition: opacity 0.6s ease;
+        }
+        #start-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #start-music-btn {
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            padding: 12px 26px;
+            font-family: 'Noto Sans Bengali', 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        #start-music-btn:hover {
+            transform: scale(1.03);
+            opacity: 0.92;
+        }
+        #start-hint {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        /* ডান পাশের Retro CD + Lyrics প্যানেল */
+        #side-stage {
+            position: fixed;
+            top: 50%;
+            right: 5vw;
+            transform: translateY(-50%) translateX(28px);
+            width: min(44vw, 520px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 12;
+        }
+        #side-stage.active {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+            pointer-events: auto;
+        }
+
+        /* পুরনো ধাঁচের CD অ্যানিমেশন */
+        .cd-player-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+        .cd-wrap {
+            position: relative;
+            width: clamp(124px, 16vw, 172px);
+            height: clamp(124px, 16vw, 172px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cd-disc {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            background:
+                conic-gradient(
+                    from 35deg,
+                    rgba(255, 255, 255, 0.04) 0deg,
+                    rgba(255, 255, 255, 0.24) 55deg,
+                    rgba(255, 255, 255, 0.03) 125deg,
+                    rgba(255, 255, 255, 0.18) 215deg,
+                    rgba(255, 255, 255, 0.03) 295deg,
+                    rgba(255, 255, 255, 0.04) 360deg
+                ),
+                repeating-radial-gradient(
+                    circle at center,
+                    #111111 0px,
+                    #111111 2px,
+                    #242424 3px,
+                    #161616 4px
+                );
+            border: 1.5px solid rgba(255, 255, 255, 0.34);
+            box-shadow:
+                0 0 26px rgba(255, 255, 255, 0.08),
+                inset 0 0 18px rgba(0, 0, 0, 0.85);
+            animation: spinRetroCd 6.5s linear infinite;
+            animation-play-state: paused;
+        }
+        .cd-disc.spinning {
+            animation-play-state: running;
+        }
+        .cd-label {
+            position: absolute;
+            width: 42%;
+            height: 42%;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, #1f1f1f 0%, #0b0b0b 85%);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .cd-label::before {
+            content: "";
+            position: absolute;
+            width: 78%;
+            height: 78%;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, 0.22);
+        }
+        .cd-center-hole {
+            position: absolute;
+            width: 13%;
+            height: 13%;
+            border-radius: 50%;
+            background: #000000;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            z-index: 3;
+            pointer-events: none;
+        }
+        @keyframes spinRetroCd {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* ছোট Play/Pause বাটন */
+        #toggle-play-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            padding: 8px 14px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: background 0.25s ease, transform 0.2s ease;
+        }
+        #toggle-play-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+            transform: translateY(-1px);
+        }
+
+        /* লাইন বাই লাইন বাংলা লিরিক্স */
+        #lyrics-box {
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 112px;
+        }
+        .lyric-line {
+            font-family: 'Noto Sans Bengali', 'Segoe UI', sans-serif;
+            font-size: clamp(0.88rem, 1.45vw, 1.06rem);
+            line-height: 1.55;
+            color: rgba(255, 255, 255, 0.26);
+            transition: color 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
+            opacity: 0.45;
+        }
+        .lyric-line.prev {
+            color: rgba(255, 255, 255, 0.42);
+            opacity: 0.68;
+        }
+        .lyric-line.current {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: clamp(1rem, 1.78vw, 1.24rem);
+            opacity: 1;
+            transform: scale(1.03);
+            text-shadow: 0 0 14px rgba(255, 255, 255, 0.28);
+        }
+        .lyric-line.next {
+            color: rgba(255, 255, 255, 0.45);
+            opacity: 0.7;
+        }
+
+        /* ছোট স্ক্রিনের রেসপন্সিভ লেআউট */
+        @media (max-width: 768px) {
+            #side-stage {
+                top: auto;
+                bottom: 20px;
+                right: 50%;
+                transform: translateX(50%) translateY(18px);
+                width: min(92vw, 440px);
+                gap: 12px;
+            }
+            #side-stage.active {
+                transform: translateX(50%) translateY(0);
+            }
+            .cd-wrap {
+                width: 84px;
+                height: 84px;
+            }
         }
     </style>
 </head>
@@ -35,27 +250,160 @@
     <canvas id="canvas"></canvas>
     <div id="status">Loading portrait...</div>
 
+    <!-- শুরুতে মিউজিক ও অ্যানিমেশন একসাথে চালু করার বাটন -->
+    <div id="start-overlay">
+        <button id="start-music-btn" type="button">▶ Music On & Start</button>
+        <div id="start-hint">মিউজিক ও অ্যানিমেশন একসাথে সিঙ্ক করতে ক্লিক করুন</div>
+    </div>
+
+    <!-- পোর্ট্রেট বামে সরে গেলে ডান পাশে পুরনো ধাঁচের CD ও Lyrics -->
+    <div id="side-stage">
+        <div class="cd-player-row">
+            <div class="cd-wrap">
+                <div id="cd-disc" class="cd-disc">
+                    <div class="cd-label"></div>
+                </div>
+                <div class="cd-center-hole"></div>
+            </div>
+            <button id="toggle-play-btn" type="button">❚❚ Pause</button>
+        </div>
+        <div id="lyrics-box"></div>
+    </div>
+
+    <!-- ব্যাকগ্রাউন্ড গানের অডিও ফাইল -->
+    <audio id="bg-audio" src="audio/song.mp3" preload="auto"></audio>
+
     <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const statusText = document.getElementById('status');
+        const startOverlay = document.getElementById('start-overlay');
+        const startMusicBtn = document.getElementById('start-music-btn');
+        const sideStage = document.getElementById('side-stage');
+        const cdDisc = document.getElementById('cd-disc');
+        const togglePlayBtn = document.getElementById('toggle-play-btn');
+        const lyricsBox = document.getElementById('lyrics-box');
+        const bgAudio = document.getElementById('bg-audio');
 
         // ====== কাস্টমাইজেশন সেটিংস ======
-        const BRIGHTNESS_THRESHOLD = 45; // সাধারণ JPG ব্যবহার করলে ব্যাকগ্রাউন্ড বাদ দিতে এই মান বাড়ান (60-80)
+        const BRIGHTNESS_THRESHOLD = 45; // সাধারণ JPG ব্যবহার করলে ব্যাকগ্রাউন্ড বাদ দিতে এই মান বাড়ান (60-80)
         const GAP = 5;                   // ডিজিটের ঘনত্ব (4 দিলে আরও স্পষ্ট, 6 দিলে হালকা ও ফাস্ট)
-        const MAX_ZOOM = 1.35;           // হালকা জুম (বেশি জুম হবে না)
-        const ZOOM_DELAY_MS = 4800;      // প্রায় ৪.৮ সেকেন্ড পর (তৈরি হওয়া শেষ হলে) জুম শুরু হবে
-        const ZOOM_DURATION_MS = 10000;  // ১০ সেকেন্ড ধরে খুব ধীরে ধীরে জুম হবে
+
+        // গান শুরু হওয়ার ১২ সেকেন্ড পর পোর্ট্রেট জুম আউট হয়ে বামে সরবে ও লিরিক্স/CD আসবে
+        const ZOOM_OUT_SCALE = 0.78;     // হালকা জুম আউট (1.0 থেকে 0.78)
+        const SHIFT_DELAY_MS = 12000;    // ১২ সেকেন্ড (12000 ms) পর বামে সরা ও জুম আউট শুরু
+        const SHIFT_DURATION_MS = 1500;  // কত সময় ধরে বামে সরে গিয়ে জুম আউট হবে
+
+        // প্রথম লাইন 12.0s থেকে শুরু—গানের গতি অনুযায়ী time মানগুলো নিজের অডিওর সাথে মিলিয়ে নিন
+        const LYRICS = [
+            { time: 12.0,  text: "তোমার জন্য নীলচে তারার একটু খানি আলো" },
+            { time: 16.5,  text: "ভোরের রঙ রাতের মিশকালো।" },
+            { time: 21.0,  text: "কাঠগোলাপের সাদার মায়া মিশিয়ে দিয়ে ভাবি" },
+            { time: 25.5,  text: "আবছা নীল তোমায় লাগে ভালো।" },
+            { time: 30.5,  text: "তোমার জন্য নীলচে তারার একটু খানি আলো" },
+            { time: 35.0,  text: "ভোরের রঙ রাতের মিশকালো।" },
+            { time: 39.5,  text: "কাঠগোলাপের সাদার মায়া মিশিয়ে দিয়ে ভাবি" },
+            { time: 44.0,  text: "আবছা নীল তোমায় লাগে ভালো।" },
+            { time: 49.0,  text: "ভাবনা আমার শিমুল ডালে লালচে আগুন জ্বালে" },
+            { time: 53.5,  text: "মহুয়ার বনে মাতাল হাওয়া খেলে" },
+            { time: 58.0,  text: "এক মুঠো রোদ আকাশ ভরা তারা" },
+            { time: 62.5,  text: "ভিজে মাটিতে জলের নকশা করা" },
+            { time: 67.0,  text: "মনকে শুধু পাগল করে ফেলে।" },
+            { time: 72.0,  text: "তোমায় ঘিরে এতগুলো রাত অধীর হয়ে জেগে থাকা" },
+            { time: 77.0,  text: "তোমায় ঘিরে আমার ভালো লাগা" },
+            { time: 81.5,  text: "আকাশ ভরা তারার আলোয় তোমায় দেখে দেখে" },
+            { time: 86.5,  text: "ভালবাসার পাখি মেলে মন ভোলানো পাখা।" }
+        ];
         // ===================================
 
         const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
         let particles = [];
         let imgW = 0, imgH = 0;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
-        let startTime = null;
-        let animationId;
+        let fallbackStartTime = null;
+        let fallbackPausedAt = 0;
+        let isManuallyPaused = false;
+        let animationId = null;
         let loadedImg = null;
         let isTransparentImage = false;
+        let hasStarted = false;
+        let audioActive = false;
+        let activeLyricIndex = -1;
+
+        renderLyricSlots();
+
+        function renderLyricSlots() {
+            lyricsBox.innerHTML = '';
+            const slotClasses = ['prev', 'current', 'next'];
+            slotClasses.forEach((cls, idx) => {
+                const div = document.createElement('div');
+                div.className = `lyric-line ${cls}`;
+                div.id = `lyric-slot-${idx}`;
+                div.textContent = idx === 1 ? '♪ ♪ ♪' : '';
+                lyricsBox.appendChild(div);
+            });
+        }
+
+        function updateLyricsByTime(sec) {
+            let idx = -1;
+            for (let i = 0; i < LYRICS.length; i++) {
+                if (sec >= LYRICS[i].time) {
+                    idx = i;
+                } else {
+                    break;
+                }
+            }
+            if (idx === activeLyricIndex) return;
+            activeLyricIndex = idx;
+
+            const prevEl = document.getElementById('lyric-slot-0');
+            const currEl = document.getElementById('lyric-slot-1');
+            const nextEl = document.getElementById('lyric-slot-2');
+
+            if (idx < 0) {
+                prevEl.textContent = '';
+                currEl.textContent = '♪ ♪ ♪';
+                nextEl.textContent = LYRICS[0] ? LYRICS[0].text : '';
+            } else {
+                prevEl.textContent = LYRICS[idx - 1] ? LYRICS[idx - 1].text : '';
+                currEl.textContent = LYRICS[idx] ? LYRICS[idx].text : '';
+                nextEl.textContent = LYRICS[idx + 1] ? LYRICS[idx + 1].text : '';
+            }
+        }
+
+        function getSyncedElapsedMs(now) {
+            if (audioActive && !isNaN(bgAudio.currentTime)) {
+                return bgAudio.currentTime * 1000;
+            }
+            if (isManuallyPaused) {
+                return fallbackPausedAt;
+            }
+            return now - fallbackStartTime;
+        }
+
+        function setPlaybackState(play) {
+            if (play) {
+                isManuallyPaused = false;
+                togglePlayBtn.textContent = '❚❚ Pause';
+                cdDisc.classList.add('spinning');
+                fallbackStartTime = performance.now() - fallbackPausedAt;
+                if (audioActive) {
+                    bgAudio.play().catch(() => {});
+                }
+            } else {
+                isManuallyPaused = true;
+                togglePlayBtn.textContent = '▶ Play';
+                cdDisc.classList.remove('spinning');
+                fallbackPausedAt = getSyncedElapsedMs(performance.now());
+                if (audioActive) {
+                    bgAudio.pause();
+                }
+            }
+        }
+
+        togglePlayBtn.addEventListener('click', () => {
+            setPlaybackState(isManuallyPaused);
+        });
 
         function resizeCanvas() {
             dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -70,6 +418,27 @@
             resizeCanvas();
             loadBestImage();
         };
+
+        startMusicBtn.addEventListener('click', async () => {
+            if (hasStarted) return;
+            hasStarted = true;
+            startOverlay.classList.add('hidden');
+
+            const now = performance.now();
+            fallbackStartTime = now;
+            fallbackPausedAt = 0;
+            isManuallyPaused = false;
+            activeLyricIndex = -1;
+            cdDisc.classList.add('spinning');
+
+            try {
+                bgAudio.currentTime = 0;
+                await bgAudio.play();
+                audioActive = true;
+            } catch (err) {
+                audioActive = false;
+            }
+        });
 
         // প্রথমে ট্রান্সপারেন্ট PNG খুঁজবে, না পেলে সাধারণ JPG লোড করবে
         function loadBestImage() {
@@ -95,7 +464,7 @@
                 };
 
                 fallbackImg.onerror = function() {
-                    statusText.innerText = 'Error: "image/portrait.png" অথবা "image/portrait.jpg" পাওয়া যায়নি!';
+                    statusText.innerText = 'Error: "image/portrait.png" অথবা "image/portrait.jpg" পাওয়া যায়নি!';
                     statusText.style.color = '#ff4444';
                 };
             };
@@ -104,13 +473,12 @@
         function initPortrait(img) {
             if (animationId) cancelAnimationFrame(animationId);
 
-            // ফোন বা পিসি—যেকোনো স্ক্রিনের সাথে ফুল-স্ক্রিন ফিট
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const fitScale = Math.min(vw / img.width, vh / img.height);
-            
-            imgW = Math.floor(img.width * fitScale);
-            imgH = Math.floor(img.height * fitScale);
+
+            imgW = Math.max(20, Math.floor(img.width * fitScale));
+            imgH = Math.max(20, Math.floor(img.height * fitScale));
 
             const offCanvas = document.createElement('canvas');
             offCanvas.width = imgW;
@@ -126,7 +494,6 @@
                     const alphaPixel = data[idx + 3];
                     const brightness = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
 
-                    // PNG হলে ট্রান্সপারেন্ট ব্যাকগ্রাউন্ড পুরোপুরি বাদ দেবে, JPG হলে উজ্জ্বলতা অনুযায়ী বাদ দেবে
                     const isSubject = isTransparentImage
                         ? (alphaPixel > 128 && brightness > 10)
                         : (brightness > BRIGHTNESS_THRESHOLD);
@@ -136,7 +503,6 @@
                         const normalized = (brightness - baseThresh) / (255 - baseThresh);
                         const alpha = Math.min(1, Math.max(0.14, Math.pow(normalized, 0.85)));
 
-                        // বাতাসে বালুর মতো বাম-নিচের দিক থেকে ছড়িয়ে উড়ে আসার শুরু অবস্থান
                         const startX = -Math.random() * vw * 0.8 - 100;
                         const startY = y + (Math.random() - 0.3) * vh * 0.7;
 
@@ -145,7 +511,6 @@
                             targetY: y,
                             x: startX,
                             y: startY,
-                            // ন্যাচারাল গতিতে বাতাসে উড়ে আসার delay ও duration
                             delay: (x / imgW) * 1400 + Math.random() * 1200,
                             duration: 2800 + Math.random() * 1600,
                             waveAmp: (Math.random() - 0.5) * 90,
@@ -157,7 +522,6 @@
                 }
             }
 
-            startTime = performance.now();
             animationId = requestAnimationFrame(animate);
         }
 
@@ -170,22 +534,44 @@
         }
 
         function animate(now) {
-            const elapsed = now - startTime;
             const vw = window.innerWidth;
             const vh = window.innerHeight;
 
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, vw, vh);
 
-            // জেনারেট হওয়ার পর ধীরে ধীরে হালকা জুম (পুরো ছবির ওপর)
-            let currentZoom = 1;
-            if (elapsed > ZOOM_DELAY_MS) {
-                const zoomProgress = Math.min(1, (elapsed - ZOOM_DELAY_MS) / ZOOM_DURATION_MS);
-                currentZoom = 1 + (MAX_ZOOM - 1) * easeInOutCubic(zoomProgress);
+            if (!hasStarted || fallbackStartTime === null) {
+                animationId = requestAnimationFrame(animate);
+                return;
             }
 
+            const elapsed = getSyncedElapsedMs(now);
+            updateLyricsByTime(elapsed / 1000);
+
+            let currentZoom = 1;
+            let shiftProgress = 0;
+
+            if (elapsed > SHIFT_DELAY_MS) {
+                const rawP = Math.min(1, (elapsed - SHIFT_DELAY_MS) / SHIFT_DURATION_MS);
+                shiftProgress = easeInOutCubic(rawP);
+                currentZoom = 1 - (1 - ZOOM_OUT_SCALE) * shiftProgress;
+            }
+
+            if (shiftProgress > 0.25) {
+                sideStage.classList.add('active');
+            }
+
+            const isMobile = vw <= 768;
+            const centerStartX = vw / 2;
+            const centerEndX = isMobile ? vw / 2 : vw * 0.27;
+            const centerStartY = vh / 2;
+            const centerEndY = isMobile ? vh * 0.34 : vh / 2;
+
+            const currentCenterX = centerStartX + (centerEndX - centerStartX) * shiftProgress;
+            const currentCenterY = centerStartY + (centerEndY - centerStartY) * shiftProgress;
+
             ctx.save();
-            ctx.translate(vw / 2, vh / 2);
+            ctx.translate(currentCenterX, currentCenterY);
             ctx.scale(currentZoom, currentZoom);
             ctx.translate(-imgW / 2, -imgH / 2);
 
@@ -206,13 +592,13 @@
                 if (tRaw < 1) {
                     const ease = easeOutCubic(tRaw);
                     const swirl = Math.sin(tRaw * Math.PI * p.waveFreq) * p.waveAmp * (1 - ease);
-                    
+
                     drawX = p.x + (p.targetX - p.x) * ease;
                     drawY = p.y + (p.targetY - p.y) * ease + swirl;
                     currentAlpha = p.alpha * Math.min(1, tRaw * 1.4);
                 }
 
-                if (Math.random() < 0.025) {
+                if (!isManuallyPaused && Math.random() < 0.025) {
                     p.digit = digits[Math.floor(Math.random() * digits.length)];
                 }
 
