@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sand Wind ASCII Portrait</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #000000;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #status {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffffff;
+            font-size: 14px;
+            opacity: 0.7;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+    <div id="status">Loading portrait...</div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const statusText = document.getElementById('status');
+
+        // ====== কাস্টমাইজেশন সেটিংস ======
+        const BRIGHTNESS_THRESHOLD = 45; // সাধারণ JPG ব্যবহার করলে ব্যাকগ্রাউন্ড বাদ দিতে এই মান বাড়ান (60-80)
+        const GAP = 5;                   // ডিজিটের ঘনত্ব (4 দিলে আরও স্পষ্ট, 6 দিলে হালকা ও ফাস্ট)
+        const MAX_ZOOM = 1.35;           // হালকা জুম (বেশি জুম হবে না)
+        const ZOOM_DELAY_MS = 4800;      // প্রায় ৪.৮ সেকেন্ড পর (তৈরি হওয়া শেষ হলে) জুম শুরু হবে
+        const ZOOM_DURATION_MS = 10000;  // ১০ সেকেন্ড ধরে খুব ধীরে ধীরে জুম হবে
+        // ===================================
+
+        const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        let particles = [];
+        let imgW = 0, imgH = 0;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let startTime = null;
+        let animationId;
+        let loadedImg = null;
+        let isTransparentImage = false;
+
+        function resizeCanvas() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (loadedImg) initPortrait(loadedImg);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function() {
+            resizeCanvas();
+            loadBestImage();
+        };
+
+        // প্রথমে ট্রান্সপারেন্ট PNG খুঁজবে, না পেলে সাধারণ JPG লোড করবে
+        function loadBestImage() {
+            const img = new Image();
+            img.src = 'image/portrait.png?t=' + Date.now();
+
+            img.onload = function() {
+                statusText.style.display = 'none';
+                loadedImg = img;
+                isTransparentImage = true;
+                initPortrait(img);
+            };
+
+            img.onerror = function() {
+                const fallbackImg = new Image();
+                fallbackImg.src = 'image/portrait.jpg?t=' + Date.now();
+
+                fallbackImg.onload = function() {
+                    statusText.style.display = 'none';
+                    loadedImg = fallbackImg;
+                    isTransparentImage = false;
+                    initPortrait(fallbackImg);
+                };
+
+                fallbackImg.onerror = function() {
+                    statusText.innerText = 'Error: "image/portrait.png" অথবা "image/portrait.jpg" পাওয়া যায়নি!';
+                    statusText.style.color = '#ff4444';
+                };
+            };
+        }
+
+        function initPortrait(img) {
+            if (animationId) cancelAnimationFrame(animationId);
+
+            // ফোন বা পিসি—যেকোনো স্ক্রিনের সাথে ফুল-স্ক্রিন ফিট
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const fitScale = Math.min(vw / img.width, vh / img.height);
+            
+            imgW = Math.floor(img.width * fitScale);
+            imgH = Math.floor(img.height * fitScale);
+
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = imgW;
+            offCanvas.height = imgH;
+            const offCtx = offCanvas.getContext('2d');
+            offCtx.drawImage(img, 0, 0, imgW, imgH);
+            const data = offCtx.getImageData(0, 0, imgW, imgH).data;
+
+            particles = [];
+            for (let y = 0; y < imgH; y += GAP) {
+                for (let x = 0; x < imgW; x += GAP) {
+                    const idx = (y * imgW + x) * 4;
+                    const alphaPixel = data[idx + 3];
+                    const brightness = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+
+                    // PNG হলে ট্রান্সপারেন্ট ব্যাকগ্রাউন্ড পুরোপুরি বাদ দেবে, JPG হলে উজ্জ্বলতা অনুযায়ী বাদ দেবে
+                    const isSubject = isTransparentImage
+                        ? (alphaPixel > 128 && brightness > 10)
+                        : (brightness > BRIGHTNESS_THRESHOLD);
+
+                    if (isSubject) {
+                        const baseThresh = isTransparentImage ? 10 : BRIGHTNESS_THRESHOLD;
+                        const normalized = (brightness - baseThresh) / (255 - baseThresh);
+                        const alpha = Math.min(1, Math.max(0.14, Math.pow(normalized, 0.85)));
+
+                        // বাতাসে বালুর মতো বাম-নিচের দিক থেকে ছড়িয়ে উড়ে আসার শুরু অবস্থান
+                        const startX = -Math.random() * vw * 0.8 - 100;
+                        const startY = y + (Math.random() - 0.3) * vh * 0.7;
+
+                        particles.push({
+                            targetX: x,
+                            targetY: y,
+                            x: startX,
+                            y: startY,
+                            // ন্যাচারাল গতিতে বাতাসে উড়ে আসার delay ও duration
+                            delay: (x / imgW) * 1400 + Math.random() * 1200,
+                            duration: 2800 + Math.random() * 1600,
+                            waveAmp: (Math.random() - 0.5) * 90,
+                            waveFreq: 2 + Math.random() * 2,
+                            alpha: alpha,
+                            digit: digits[Math.floor(Math.random() * digits.length)]
+                        });
+                    }
+                }
+            }
+
+            startTime = performance.now();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function easeOutCubic(t) {
+            return 1 - Math.pow(1 - t, 3);
+        }
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        function animate(now) {
+            const elapsed = now - startTime;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, vw, vh);
+
+            // জেনারেট হওয়ার পর ধীরে ধীরে হালকা জুম (পুরো ছবির ওপর)
+            let currentZoom = 1;
+            if (elapsed > ZOOM_DELAY_MS) {
+                const zoomProgress = Math.min(1, (elapsed - ZOOM_DELAY_MS) / ZOOM_DURATION_MS);
+                currentZoom = 1 + (MAX_ZOOM - 1) * easeInOutCubic(zoomProgress);
+            }
+
+            ctx.save();
+            ctx.translate(vw / 2, vh / 2);
+            ctx.scale(currentZoom, currentZoom);
+            ctx.translate(-imgW / 2, -imgH / 2);
+
+            ctx.font = `bold ${GAP + 1}px 'Courier New', monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                const tRaw = (elapsed - p.delay) / p.duration;
+
+                if (tRaw <= 0) continue;
+
+                let drawX = p.targetX;
+                let drawY = p.targetY;
+                let currentAlpha = p.alpha;
+
+                if (tRaw < 1) {
+                    const ease = easeOutCubic(tRaw);
+                    const swirl = Math.sin(tRaw * Math.PI * p.waveFreq) * p.waveAmp * (1 - ease);
+                    
+                    drawX = p.x + (p.targetX - p.x) * ease;
+                    drawY = p.y + (p.targetY - p.y) * ease + swirl;
+                    currentAlpha = p.alpha * Math.min(1, tRaw * 1.4);
+                }
+
+                if (Math.random() < 0.025) {
+                    p.digit = digits[Math.floor(Math.random() * digits.length)];
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${currentAlpha})`;
+                ctx.fillText(p.digit, drawX, drawY);
+            }
+
+            ctx.restore();
+            animationId = requestAnimationFrame(animate);
+        }
+    </script>
+</body>
+</html>
